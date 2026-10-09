@@ -5,9 +5,21 @@ After=wifi.service
 [Service]
 Type=forking
 RemainAfterExit=yes
-ExecStart=/usr/bin/rdkfmac_modprobe.sh start
+TimeoutStartSec=0
+
+ExecStart=/bin/sh -c '\
+    if systemctl cat wifi.service >/dev/null 2>&1; then \
+        while ! systemctl is-active --quiet wifi.service; do \
+            sleep 5; \
+        done; \
+        exec /usr/bin/rdkfmac_modprobe.sh start; \
+    else \
+        systemctl start --no-block rdkfmac-delayed.service; \
+        exit 0; \
+    fi'
+
 ExecStop=/usr/bin/rdkfmac_modprobe.sh stop
-Restart=always
+Restart=on-failure
 
 [Install]
 WantedBy=wifi-initialized.target
