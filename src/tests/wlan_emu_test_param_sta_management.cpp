@@ -1162,18 +1162,30 @@ int test_step_param_sta_management::step_frame_filter(wlan_emu_msg_t *msg)
 
         uint8_mac_to_string_mac(f_data->u.frm80211.u.frame.client_macaddr, client_macaddr);
         uint8_mac_to_string_mac(f_data->u.frm80211.u.frame.macaddr, macaddr);
-        if (step->u.sta_test->connection_type == client_connection_type_real) {
-            if ((memcmp(step->u.sta_test->sta_vap_config->u.sta_info.bssid,
-                     f_data->u.frm80211.u.frame.client_macaddr, sizeof(mac_addr_t)) == 0) ||
-                (memcmp(step->u.sta_test->sta_vap_config->u.sta_info.bssid,
-                     f_data->u.frm80211.u.frame.macaddr, sizeof(mac_addr_t)) == 0) ||
-                (memcmp(broadcast_mac, f_data->u.frm80211.u.frame.client_macaddr,
+        if (step->u.sta_test->connection_type == client_connection_type_real &&
+            step->u.sta_test->sta_vap_config != NULL) {
+            // Open air: never forward broadcast frames to the controller
+            if ((memcmp(broadcast_mac, f_data->u.frm80211.u.frame.client_macaddr,
                      sizeof(mac_addr_t)) == 0) ||
                 (memcmp(broadcast_mac, f_data->u.frm80211.u.frame.macaddr, sizeof(mac_addr_t)) ==
                     0)) {
-                wlan_emu_print(wlan_emu_log_level_err,
-                    "%s:%d 80211 Packet received for real client of type %d\n", __func__, __LINE__,
-                    msg->get_frm80211_ops_type());
+                return RETURN_UNHANDLED;
+            }
+
+            if ((memcmp(step->u.sta_test->sta_vap_config->u.sta_info.bssid,
+                     f_data->u.frm80211.u.frame.client_macaddr, sizeof(mac_addr_t)) == 0) ||
+                (memcmp(step->u.sta_test->sta_vap_config->u.sta_info.bssid,
+                     f_data->u.frm80211.u.frame.macaddr, sizeof(mac_addr_t)) == 0)) {
+
+                if ((step->capture_frames != true) ||
+                    (!(step->frame_request.msg_type & (1 << msg->get_msg_type()))) ||
+                    (!(step->frame_request.frm80211_ops & (1 << msg->get_frm80211_ops_type())))) {
+                    return RETURN_UNHANDLED;
+                }
+                wlan_emu_print(wlan_emu_log_level_dbg,
+                    "%s:%d 80211 Packet received for real client of type %d macaddr : %s "
+                    "client_macaddr : %s\n",
+                    __func__, __LINE__, msg->get_frm80211_ops_type(), macaddr, client_macaddr);
                 msg->unload_frm80211_msg(step);
                 return RETURN_HANDLED;
             }
