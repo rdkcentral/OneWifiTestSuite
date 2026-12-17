@@ -330,6 +330,18 @@ int test_step_param_set_radio_channel_stats::webconfig_stats_set_execute_start()
 
     if (response->args.scan_mode == WIFI_RADIO_SCAN_MODE_ONCHAN) {
         radio_op_params = step->m_ui_mgr->cci_get_radio_operation_param(radio_index);
+        if (radio_op_params == NULL) {
+            wlan_emu_print(wlan_emu_log_level_err,
+                "%s:%d: radio operation param not found for radio index : %d\n", __func__,
+                __LINE__, radio_index);
+            step->m_ui_mgr->cci_error_code = ERADIOSTATS;
+            step->test_state = wlan_emu_tests_state_cmd_abort;
+            delete[] chan_stat;
+            free(response->stat_pointer);
+            free(response);
+            free(json_data);
+            return RETURN_ERR;
+        }
         on_channel_number = radio_op_params->channel;
     }
 
@@ -337,16 +349,17 @@ int test_step_param_set_radio_channel_stats::webconfig_stats_set_execute_start()
         //        copy_chanstats_to_chandata(&chan_data[chan_count], &chan_stat[chan_count]);
         chan_stat[chan_count].ch_in_pool = chan_data[chan_count].ch_in_pool;
         chan_stat[chan_count].ch_radar_noise = chan_data[chan_count].ch_radar_noise;
-        if (response->args.scan_mode == WIFI_RADIO_SCAN_MODE_ONCHAN) {
-            chan_stat[chan_count].ch_number = on_channel_number;
+        chan_stat[chan_count].ch_number = chan_data[chan_count].ch_number;
+        if ((response->args.scan_mode == WIFI_RADIO_SCAN_MODE_ONCHAN) &&
+            (chan_stat[chan_count].ch_number != (int)on_channel_number)) {
             wlan_emu_print(wlan_emu_log_level_dbg,
-                "%s:%d: updating onchan channel number to %d for step : %d\n", __func__, __LINE__,
-                on_channel_number, step->step_number);
-        } else {
-            chan_stat[chan_count].ch_number = chan_data[chan_count].ch_number;
+                "%s:%d: replacing onchan channel number %d with current channel %u for step : "
+                "%d\n",
+                __func__, __LINE__, chan_stat[chan_count].ch_number, on_channel_number,
+                step->step_number);
+            chan_stat[chan_count].ch_number = on_channel_number;
         }
 
-        chan_stat[chan_count].ch_number = chan_data[chan_count].ch_number;
         chan_stat[chan_count].ch_noise = chan_data[chan_count].ch_noise;
         chan_stat[chan_count].ch_max_80211_rssi = chan_data[chan_count].ch_max_80211_rssi;
         chan_stat[chan_count].ch_non_80211_noise = chan_data[chan_count].ch_non_80211_noise;
@@ -986,6 +999,30 @@ int test_step_param_set_radio_diag_stats::webconfig_stats_set_execute_start()
         webconfig_data->hal_cap.wifi_prop.radio_interface_map[radio_index].interface_name);
     response = static_cast<wifi_provider_response_t *>((subdoc_data.u.decoded.collect_stats.stats));
     radiodiag_stats = static_cast<radio_data_t *>(response->stat_pointer);
+
+    wifi_radio_operationParam_t *radio_op_params =
+        step->m_ui_mgr->cci_get_radio_operation_param(radio_index);
+    if (radio_op_params == NULL) {
+        wlan_emu_print(wlan_emu_log_level_err,
+            "%s:%d: radio operation param not found for radio index : %d\n", __func__, __LINE__,
+            radio_index);
+        step->m_ui_mgr->cci_error_code = ERADIOSTATS;
+        step->test_state = wlan_emu_tests_state_cmd_abort;
+        free(response->stat_pointer);
+        free(response);
+        free(json_data);
+        return RETURN_ERR;
+    }
+
+    for (unsigned int i = 0; i < response->stat_array_size; i++) {
+        if (radiodiag_stats[i].primary_radio_channel != radio_op_params->channel) {
+            wlan_emu_print(wlan_emu_log_level_dbg,
+                "%s:%d: replacing radio diag channel %u with current channel %u for step : %d\n",
+                __func__, __LINE__, radiodiag_stats[i].primary_radio_channel,
+                radio_op_params->channel, step->step_number);
+            radiodiag_stats[i].primary_radio_channel = radio_op_params->channel;
+        }
+    }
 
     // Convert radio_data_t to wifi_radioTrafficStats2_t
     wifi_radioTrafficStats2_t *radioTrafficStats = new (std::nothrow)

@@ -4945,8 +4945,6 @@ void wlan_emu_ui_mgr_t::cci_cache_update(webconfig_subdoc_data_t *data)
                 __LINE__, i);
             memcpy(&webconfig_cci->radios[i].oper, &params->radios[i].oper,
                 sizeof(params->radios[i].oper));
-            wlan_emu_print(wlan_emu_log_level_info, "%s:%d: radio[%u] current channel : %u\n",
-                __func__, __LINE__, i, webconfig_cci->radios[i].oper.channel);
         }
         break;
     case webconfig_subdoc_type_dml:
@@ -4960,10 +4958,6 @@ void wlan_emu_ui_mgr_t::cci_cache_update(webconfig_subdoc_data_t *data)
         memcpy((unsigned char *)&webconfig_cci->hal_cap, (unsigned char *)&data->u.decoded.hal_cap,
             sizeof(wifi_hal_capability_t));
         webconfig_cci->hal_cap.wifi_prop.numRadios = data->u.decoded.num_radios;
-        for (i = 0; i < data->u.decoded.num_radios; i++) {
-            wlan_emu_print(wlan_emu_log_level_info, "%s:%d: radio[%u] current channel : %u\n",
-                __func__, __LINE__, i, webconfig_cci->radios[i].oper.channel);
-        }
         break;
     case webconfig_subdoc_type_wifi_config:
         wlan_emu_print(wlan_emu_log_level_dbg, "%s:%d subdoc parse and update global config:%d\n",
