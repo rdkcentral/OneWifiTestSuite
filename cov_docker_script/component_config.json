@@ -287,7 +287,7 @@
        },
        {
          "description": "Temporary plugin dummy libraries",
-         "command": "touch $HOME/usr/dummies/librdk_wifiemulatorhal.so && touch $HOME/usr/dummies/libwifi_webconfig.so && touch $HOME/usr/dummies/librbus.so "
+         "command": "touch $HOME/usr/dummies/librdk_wifiemulatorhal.so && touch $HOME/usr/dummies/libwifi_transportprotocolanalyser.so && touch $HOME/usr/dummies/librbus.so "
        },
        {
          "description": "Temporary plugin dummy libraries",
