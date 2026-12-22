@@ -1000,30 +1000,6 @@ int test_step_param_set_radio_diag_stats::webconfig_stats_set_execute_start()
     response = static_cast<wifi_provider_response_t *>((subdoc_data.u.decoded.collect_stats.stats));
     radiodiag_stats = static_cast<radio_data_t *>(response->stat_pointer);
 
-    wifi_radio_operationParam_t *radio_op_params =
-        step->m_ui_mgr->cci_get_radio_operation_param(radio_index);
-    if (radio_op_params == NULL) {
-        wlan_emu_print(wlan_emu_log_level_err,
-            "%s:%d: radio operation param not found for radio index : %d\n", __func__, __LINE__,
-            radio_index);
-        step->m_ui_mgr->cci_error_code = ERADIOSTATS;
-        step->test_state = wlan_emu_tests_state_cmd_abort;
-        free(response->stat_pointer);
-        free(response);
-        free(json_data);
-        return RETURN_ERR;
-    }
-
-    for (unsigned int i = 0; i < response->stat_array_size; i++) {
-        if (radiodiag_stats[i].primary_radio_channel != radio_op_params->channel) {
-            wlan_emu_print(wlan_emu_log_level_dbg,
-                "%s:%d: replacing radio diag channel %u with current channel %u for step : %d\n",
-                __func__, __LINE__, radiodiag_stats[i].primary_radio_channel,
-                radio_op_params->channel, step->step_number);
-            radiodiag_stats[i].primary_radio_channel = radio_op_params->channel;
-        }
-    }
-
     // Convert radio_data_t to wifi_radioTrafficStats2_t
     wifi_radioTrafficStats2_t *radioTrafficStats = new (std::nothrow)
         wifi_radioTrafficStats2_t[response->stat_array_size];
